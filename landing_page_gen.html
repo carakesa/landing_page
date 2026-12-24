@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bio & Links Page Generator</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    h2 { margin-top: 0; }
+    .form-group { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+    input[type="text"], input[type="url"], textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+    }
+    .link-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .link-row input { flex: 1; }
+    button {
+      cursor: pointer;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .btn-secondary {
+      background-color: #e5e7eb;
+      color: #374151;
+      margin-bottom: 20px;
+    }
+    .btn-primary {
+      background-color: #2563eb;
+      color: white;
+      width: 100%;
+      padding: 12px;
+    }
+    .btn-primary:hover { background-color: #1d4ed8; }
+    .btn-remove {
+      background-color: #fee2e2;
+      color: #dc2626;
+      padding: 0 12px;
+    }
+    #status {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 6px;
+      display: none;
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Create Your Bio & Links Page</h2>
+    <form id="generatorForm">
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" id="name" placeholder="Your Name" required>
+      </div>
+
+      <div class="form-group">
+        <label>Profile Photo URL (Optional)</label>
+        <input type="url" id="photoUrl" placeholder="https://placeholder.com">
+      </div>
+
+      <div class="form-group">
+        <label>Role • Location • Specialty</label>
+        <input type="text" id="subtitle" placeholder="Role • Location • Specialty" required>
+      </div>
+
+      <div class="form-group">
+        <label>Short Bio (Two Sentences)</label>
+        <textarea id="bio" rows="3" placeholder="Write a short, two-sentence bio here. Share what you work on, your main interests, or what visitors can find in the links below." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Custom Links (Site Name & URL)</label>
+        <div id="linksContainer">
+          <div class="link-row">
+            <input type="text" class="link-label" placeholder="Site Name (e.g., Instagram)" value="Instagram" required>
+            <input type="text" class="link-url" placeholder="https://instagram.com" required>
+            <button type="button" class="btn-remove" onclick="removeRow(this)">✕</button>
+          </div>
+          <div class="link-row">
+            <input type="text" class="link-label" placeholder="Site Name (e.g., CashApp)" value="CashApp" required>
+            <input type="text" class="link-url" placeholder="https://cash.app" required>
+            <button type="button" class="btn-remove" onclick="removeRow(this)">✕</button>
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" onclick="addLinkRow()">+ Add Another Link</button>
+      </div>
+
+      <button type="submit" class="btn-primary">Download Static Webpage (.html)</button>
+    </form>
+
+    <div id="status"></div>
+  </div>
+
+  <script>
+    function addLinkRow() {
+      const container = document.getElementById('linksContainer');
+      const row = document.createElement('div');
+      row.className = 'link-row';
+      row.innerHTML = `
+        <input type="text" class="link-label" placeholder="Site Name (e.g., GitHub)" required>
+        <input type="text" class="link-url" placeholder="https://..." required>
+        <button type="button" class="btn-remove" onclick="removeRow(this)">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function removeRow(btn) {
+      const container = document.getElementById('linksContainer');
+      if (container.children.length > 1) {
+        btn.parentElement.remove();
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    document.getElementById('generatorForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const photoUrl = document.getElementById('photoUrl').value.trim() || 'https://placeholder.com';
+      const subtitle = document.getElementById('subtitle').value.trim();
+      const bio = document.getElementById('bio').value.trim();
+      const year = new Date().getFullYear();
+
+      const labels = document.querySelectorAll('.link-label');
+      const urls = document.querySelectorAll('.link-url');
+      let linksHtml = '';
+
+      for (let i = 0; i < labels.length; i++) {
+        const label = labels[i].value.trim();
+        let cleanUrl = urls[i].value.trim();
+
+        if (label && cleanUrl) {
+          if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://') && !cleanUrl.startsWith('mailto:')) {
+            cleanUrl = 'https://' + cleanUrl;
+          }
+          linksHtml += `      <a href="${escapeHtml(cleanUrl)}" class="link-btn" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>\n`;
+        }
+      }
+
+      // Build the standalone static HTML file matching your original template
+      const staticHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(name)} | Bio & Links</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f9fafb;
+      color: #111827;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .container {
+      max-width: 480px;
+      width: 100%;
+      background: #ffffff;
+      padding: 40px 30px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      text-align: center;
+    }
+    .profile-img {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 16px;
+      border: 2px solid #e5e7eb;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 8px 0;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin: 0 0 20px 0;
+      font-weight: 500;
+    }
+    .bio {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #374151;
+      margin: 0 0 28px 0;
+    }
+    .links {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .link-btn {
+      display: block;
+      padding: 14px 20px;
+      background-color: #111827;
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 500;
+      transition: background-color 0.2s ease;
+    }
+    .link-btn:hover {
+      background-color: #374151;
+    }
+    footer {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="${escapeHtml(photoUrl)}" alt="Profile Photo" class="profile-img">
+    <h1>${escapeHtml(name)}</h1>
+    <p class="subtitle">${escapeHtml(subtitle)}</p>
+    <p class="bio">${escapeHtml(bio)}</p>
+    <div class="links">
+${linksHtml}    </div>
+    <footer>© ${year} ${escapeHtml(name)}</footer>
+  </div>
+</body>
+</html>`;
+
+      // Trigger local file download via Blob
+      const fileName = `${name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_landing_page.html`;
+      const blob = new Blob([staticHtml], { type: 'text/html;charset=utf-8' });
+      const downloadUrl = URL.createObjectURL(blob);
+
+      const tempLink = document.createElement('a');
+      tempLink.href = downloadUrl;
+      tempLink.download = fileName;
+      document.body.appendChild(tempLink);
+      tempLink.click();
+      document.body.removeChild(tempLink);
+      URL.revokeObjectURL(downloadUrl);
+
+      const statusDiv = document.getElementById('status');
+      statusDiv.innerHTML = `<strong>Downloaded!</strong> Saved <em>${escapeHtml(fileName)}</em> to your local Downloads folder.`;
+      statusDiv.style.display = 'block';
+    });
+  </script>
+</body>
+</html>
+
